@@ -4,130 +4,163 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="JOOUST student buy and sell marketplace">
   <title>JOOUST Market | Student Marketplace</title>
-  <link rel="stylesheet" href="css/style.css">
+  <meta name="description" content="JOOUST student buy and sell marketplace">
+
+  <!-- Load CSS -->
+  <link rel="stylesheet" href="./css/style.css">
+
+  <!-- Load JavaScript after HTML is ready -->
+  <script src="./js/app.js" defer></script>
 </head>
+
 <body>
 
-  <div class="top-strip">
-    JOOUST STUDENT MARKETPLACE | Buy and Sell on Campus
+  <div class="topline">
+    JOOUST STUDENT MARKETPLACE
+    <span>Affordable finds for campus life</span>
   </div>
 
   <header class="header">
-    <a class="logo" href="index.html">JOOUST<span>Market</span></a>
+    <a class="brand" href="#">
+      <span class="brand-icon">J</span>
+      <span>
+        JOOUST<span class="brand-light">Market</span>
+        <small>BUY • SELL • CONNECT</small>
+      </span>
+    </a>
 
-    <form id="searchForm" class="search">
-      <input id="searchInput" type="search"
-        placeholder="Search products..." aria-label="Search products">
+    <form class="searchbar" id="search-form">
+      <input id="search" type="search"
+        placeholder="Search products, brands and categories...">
       <button type="submit">Search</button>
     </form>
 
-    <button id="wishlistButton" class="wishlist-button">
-      ♥ Wishlist (<span id="wishlistCount">0</span>)
-    </button>
+    <div class="header-actions">
+      <a href="#sell">Sell an item</a>
+      <a href="#wishlist">♡ Wishlist <b id="wishlist-count">0</b></a>
+    </div>
   </header>
 
-  <nav class="navigation">
-    <a href="#" data-category="All">All Products</a>
-    <a href="#" data-category="Electronics">Electronics</a>
-    <a href="#" data-category="Fashion">Fashion</a>
-    <a href="#" data-category="Books">Books</a>
-    <a href="#" data-category="Home">Home</a>
-    <a href="#" data-category="Accessories">Accessories</a>
+  <nav class="categories" id="category-nav">
+    <a href="#products" data-category="all" class="active">
+      All products
+    </a>
   </nav>
 
-  <main class="container">
+  <div class="promo">
+    <div>
+      <strong>Campus deals, every day.</strong>
+      <p>Find books, electronics, fashion and hostel essentials.</p>
+    </div>
+    <div class="promo-art">🛍️ 📚 🎧</div>
+  </div>
 
-    <section class="hero">
+  <main>
+
+    <section class="content" id="products">
+      <div class="section-title">
+        <div>
+          <span class="kicker">THE CAMPUS MARKET</span>
+          <h1>Discover products</h1>
+          <p>Browse catalogue items and student listings.</p>
+        </div>
+
+        <div class="sort-wrap">
+          <label for="sort">Sort by</label>
+          <select id="sort">
+            <option value="popular">Featured</option>
+            <option value="low">Price: Low to High</option>
+            <option value="high">Price: High to Low</option>
+            <option value="name">Name</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <select id="category-filter">
+          <option value="all">All categories</option>
+        </select>
+
+        <input id="min-price" type="number" min="0"
+          placeholder="Min price (KSh)">
+
+        <input id="max-price" type="number" min="0"
+          placeholder="Max price (KSh)">
+
+        <button id="clear" type="button">Reset filters</button>
+
+        <span id="result-count"></span>
+      </div>
+
+      <div id="product-grid" class="product-grid"></div>
+      <p id="empty" class="empty" hidden>
+        No products match your filters.
+      </p>
+    </section>
+
+    <section class="content sell" id="sell">
       <div>
-        <h1>Welcome to JOOUST Market</h1>
-        <p>Buy, sell and discover great deals from fellow students.</p>
-        <a href="#sellSection" class="hero-button">Sell an Item</a>
-      </div>
-    </section>
-
-    <section class="filter-panel">
-      <h2>Find Products</h2>
-
-      <div class="filters">
-        <select id="categoryFilter">
-          <option value="All">All Categories</option>
-          <option value="Electronics">Electronics</option>
-          <option value="Fashion">Fashion</option>
-          <option value="Books">Books</option>
-          <option value="Home">Home</option>
-          <option value="Accessories">Accessories</option>
-        </select>
-
-        <input type="number" id="minPrice" placeholder="Minimum price">
-        <input type="number" id="maxPrice" placeholder="Maximum price">
-
-        <select id="sortFilter">
-          <option value="featured">Featured</option>
-          <option value="low">Price: Low to High</option>
-          <option value="high">Price: High to Low</option>
-          <option value="name">Name: A-Z</option>
-        </select>
-
-        <button id="filterButton">Apply Filters</button>
-        <button id="resetButton" type="button">Reset</button>
-      </div>
-    </section>
-
-    <section class="products-section">
-      <div class="section-heading">
-        <h2 id="productsHeading">All Products</h2>
-        <span id="productCount">Loading products...</span>
+        <span class="kicker">JOIN THE MARKETPLACE</span>
+        <h2>Have something to sell?</h2>
+        <p>Post an item for other JOOUST students.</p>
       </div>
 
-      <div id="productsGrid" class="products-grid"></div>
-      <p id="emptyMessage" hidden>No products found.</p>
-    </section>
+      <form id="sell-form" class="sell-form">
 
-    <section id="sellSection" class="sell-section">
-      <h2>Post an Item for Sale</h2>
-      <p>List your item and let other JOOUST students discover it.</p>
+        <label>
+          Product name
+          <input id="item-name" required maxlength="70">
+        </label>
 
-      <form id="sellForm">
-        <input id="sellerName" placeholder="Your name" required>
-        <input id="itemName" placeholder="Product name" required>
+        <label>
+          Price (KSh)
+          <input id="item-price" type="number" min="1" required>
+        </label>
 
-        <select id="itemCategory" required>
-          <option value="">Select category</option>
-          <option>Electronics</option>
-          <option>Fashion</option>
-          <option>Books</option>
-          <option>Home</option>
-          <option>Accessories</option>
-        </select>
+        <label>
+          Category
+          <select id="item-category" required></select>
+        </label>
 
-        <input id="itemPrice" type="number" min="1"
-          placeholder="Price in KSh" required>
+        <label>
+          Seller name
+          <input id="seller-name" required maxlength="50">
+        </label>
 
-        <textarea id="itemDescription"
-          placeholder="Describe your product" required></textarea>
+        <label>
+          Contact details
+          <input id="seller-contact" required
+            placeholder="Phone or email">
+        </label>
 
-        <input id="sellerPhone" type="tel"
-          placeholder="Contact phone number" required>
+        <label>
+          Description
+          <textarea id="item-description"
+            rows="3" required maxlength="300"></textarea>
+        </label>
 
-        <button type="submit">Post Product</button>
+        <button type="submit">Publish item</button>
+        <p id="form-message" role="status"></p>
+
       </form>
     </section>
 
-    <section id="wishlistSection" class="wishlist-section">
-      <h2>My Wishlist</h2>
-      <div id="wishlistGrid" class="products-grid"></div>
+    <section class="content wishlist" id="wishlist">
+      <h2>Your wishlist</h2>
+      <div id="wishlist-grid" class="product-grid"></div>
+      <p id="wishlist-empty">
+        Your wishlist is empty. Tap ♡ on a product to save it.
+      </p>
     </section>
 
   </main>
 
   <footer>
-    <p>© 2026 JOOUST Market | ICB 3215 Group 8</p>
-    <p>Student Buy and Sell Marketplace</p>
+    <strong>JOOUST Market</strong>
+    <p>ICB 3215 · Group 8 Student Marketplace Project</p>
+    <small>Independent academic project. Not affiliated with Jumia.</small>
   </footer>
 
-  <script src="js/app.js"></script>
 </body>
-          </html>
-          
+</html>
