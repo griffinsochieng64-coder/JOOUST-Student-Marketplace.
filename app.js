@@ -1,128 +1,205 @@
 
-const productsGrid = document.getElementById("productsGrid");
-const wishlistGrid = document.getElementById("wishlistGrid");
+const KEYS = {
+  listings: "jooust_market_listings_v2",
+  wishlist: "jooust_market_wishlist_v2"
+};
+
+const categories = [
+  "Books",
+  "Phones & Tablets",
+  "Electronics",
+  "Computing",
+  "Fashion",
+  "Home & Kitchen",
+  "Beauty",
+  "Hostel Essentials",
+  "Sports & Outdoors",
+  "Groceries"
+];
+
+const $ = id => document.getElementById(id);
 
 let products = [];
-let wishlist = JSON.parse(localStorage.getItem("jooustWishlist") || "[]");
+let wishlist = [];
+let studentListings = [];
 
-const searchInput = document.getElementById("searchInput");
-const categoryFilter = document.getElementById("categoryFilter");
-const minPrice = document.getElementById("minPrice");
-const maxPrice = document.getElementById("maxPrice");
-const sortFilter = document.getElementById("sortFilter");
+const grid = $("product-grid");
+const wishGrid = $("wishlist-grid");
 
-async function loadProducts() {
+function read(key, fallback) {
   try {
-    const response = await fetch("data/products.json");
-
-    if (!response.ok) {
-      throw new Error("Could not load products");
-    }
-
-    products = await response.json();
-    renderProducts(products);
-    updateWishlistCount();
-
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
   } catch (error) {
-    productsGrid.innerHTML =
-      "<p>Unable to load products. Run the site using Live Server.</p>";
-    console.error(error);
+    return fallback;
   }
 }
 
-function renderProducts(items) {
-  productsGrid.innerHTML = "";
+function save() {
+  localStorage.setItem(
+    KEYS.listings,
+    JSON.stringify(studentListings)
+  );
 
-  document.getElementById("productCount").textContent =
-    `${items.length} products`;
+  localStorage.setItem(
+    KEYS.wishlist,
+    JSON.stringify(wishlist)
+  );
+}
 
-  document.getElementById("emptyMessage").hidden = items.length !== 0;
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[character]));
+}
 
-  items.forEach(product => {
-    const isFavorite = wishlist.includes(product.id);
+function money(number) {
+  return new Intl.NumberFormat("en-KE", {
+    maximumFractionDigits: 0
+  }).format(Number(number));
+}
 
-    const card = document.createElement("article");
-    card.className = "product-card";
+function allProducts() {
+  return [...studentListings, ...products];
+}
 
-    const image = document.createElement("div");
-    image.className = "product-image";
-    image.textContent = product.icon || "🛍️";
+function discount(product) {
+  if (!product.oldPrice || product.oldPrice <= product.price) {
+    return 0;
+  }
 
-    const discount = document.createElement("span");
-    discount.className = "discount";
-    discount.textContent = product.oldPrice
-      ? "DEAL"
-      : "STUDENT ITEM";
+  return Math.round(
+    (1 - product.price / product.oldPrice) * 100
+  );
+}
 
-    const favorite = document.createElement("button");
-    favorite.className = "favorite";
-    favorite.textContent = isFavorite ? "♥" : "♡";
-    favorite.setAttribute("aria-label", "Toggle wishlist");
-    favorite.addEventListener("click", () => toggleWishlist(product.id));
+function card(product) {
+  const saved = wishlist.includes(product.id);
+  const off = discount(product);
 
-    const name = document.createElement("h3");
-    name.textContent = product.name;
+  return `
+    <article class="product-card">
 
-    const price = document.createElement("p");
-    price.className = "price";
-    price.textContent =
-      `KSh ${Number(product.price).toLocaleString("en-KE")}`;
+      <div class="product-picture">
+        <span>${esc(product.icon || "🛍️")}</span>
 
-    const oldPrice = document.createElement("p");
-    oldPrice.className = "old-price";
-    oldPrice.textContent = product.oldPrice
-      ? `KSh ${Number(product.oldPrice).toLocaleString("en-KE")}`
-      : "";
+        ${off ? `<span class="discount">-${off}%</span>` : ""}
 
-    const note = document.createElement("p");
-    note.className = "price-note";
-    note.textContent = product.priceType === "jumia_reference"
-      ? "Jumia reference price — verify current price"
-      : product.priceType === "student_listing"
-        ? "Student seller price"
-        : "Indicative estimate";
+        <button
+          class="heart ${saved ? "saved" : ""}"
+          data-wish="${esc(product.id)}">
+          ${saved ? "♥" : "♡"}
+        </button>
+      </div>
 
-    const category = document.createElement("small");
-    category.textContent = product.category;
+      <div class="product-info">
 
-    card.append(
-      image, discount, favorite, name,
-      price, oldPrice, note, category
+        <h3>${esc(product.name)}</h3>
+
+        <p class="price">
+          KSh ${money(product.price)}
+        </p>
+
+        ${product.oldPrice ?
+          `<span class="old-price">
+            KSh ${money(product.oldPrice)}
+          </span>` : ""}
+
+        <p class="product-category">
+          ${esc(product.category)}
+        </p>
+
+        <p class="price-note">
+          ${
+            product.priceType === "jumia_reference"
+              ? "Jumia Kenya reference price*"
+              : product.priceType === "student_listing"
+                ? "Student seller price"
+                : "Indicative project estimate"
+          }
+        </p>
+
+        ${
+          product.priceType === "student_listing"
+            ? `<span class="add-label">
+                Seller: ${esc(product.seller || "Student")}
+              </span>`
+            : ""
+        }
+
+      </div>
+    </article>
+  `;
+}
+
+function selected() {
+  const query = $("search").value.trim().toLowerCase();
+
+  const category = $("category-filter").value;
+
+  const min = $("min-price").value === ""
+    ? 0
+    : Number($("min-price").value);
+
+  const max = $("max-price").value === ""
+    ? Infinity
+    : Number($("max-price").value);
+
+  let result = allProducts().filter(product => {
+    return (
+      product.name.toLowerCase().includes(query) &&
+      (category === "all" || product.category === category) &&
+      Number(product.price) >= min &&
+      Number(product.price) <= max
     );
-
-    productsGrid.appendChild(card);
   });
+
+  switch ($("sort").value) {
+    case "low":
+      result.sort((a, b) => a.price - b.price);
+      break;
+
+    case "high":
+      result.sort((a, b) => b.price - a.price);
+      break;
+
+    case "name":
+      result.sort((a, b) =>
+        a.name.localeCompare(b.name)
+      );
+      break;
+  }
+
+  return result;
 }
 
-function filterProducts() {
-  const search = searchInput.value.toLowerCase().trim();
-  const category = categoryFilter.value;
-  const minimum = Number(minPrice.value) || 0;
-  const maximum = Number(maxPrice.value) || Infinity;
+function render() {
+  const result = selected();
 
-  let filtered = products.filter(product => {
-    const matchesName = product.name.toLowerCase().includes(search);
-    const matchesCategory =
-      category === "All" || product.category === category;
-    const matchesMin = Number(product.price) >= minimum;
-    const matchesMax = Number(product.price) <= maximum;
+  grid.innerHTML = result.map(card).join("");
 
-    return matchesName && matchesCategory && matchesMin && matchesMax;
-  });
+  $("result-count").textContent =
+    `Showing ${result.length} of ${allProducts().length} products`;
 
-  if (sortFilter.value === "low") {
-    filtered.sort((a, b) => a.price - b.price);
-  }
+  $("empty").hidden = result.length > 0;
 
-  if (sortFilter.value === "high") {
-    filtered.sort((a, b) => b.price - a.price);
-  }
+  renderWishlist();
+}
 
-  if (sortFilter.value === "name") {
-    filtered.sort((a, b) => a.name.localeCompare(b.name));
-  }
+function renderWishlist() {
+  const savedProducts = allProducts().filter(product =>
+    wishlist.includes(product.id)
+  );
 
-  renderProducts(filtered);
+  wishGrid.innerHTML = savedProducts.map(card).join("");
+
+  $("wishlist-empty").hidden = savedProducts.length > 0;
+
+  $("wishlist-count").textContent = wishlist.length;
 }
 
 function toggleWishlist(id) {
@@ -132,117 +209,162 @@ function toggleWishlist(id) {
     wishlist.push(id);
   }
 
-  localStorage.setItem("jooustWishlist", JSON.stringify(wishlist));
-
-  updateWishlistCount();
-  renderProducts(products);
-  renderWishlist();
+  save();
+  render();
 }
 
-function updateWishlistCount() {
-  document.getElementById("wishlistCount").textContent = wishlist.length;
+function handleWishlist(event) {
+  const button = event.target.closest("[data-wish]");
+
+  if (button) {
+    toggleWishlist(button.dataset.wish);
+  }
 }
 
-function renderWishlist() {
-  wishlistGrid.innerHTML = "";
+grid.addEventListener("click", handleWishlist);
+wishGrid.addEventListener("click", handleWishlist);
 
-  const savedProducts = products.filter(product =>
-    wishlist.includes(product.id)
+function fillCategories() {
+  const options = categories.map(category => `
+    <option value="${esc(category)}">
+      ${esc(category)}
+    </option>
+  `).join("");
+
+  $("category-filter").insertAdjacentHTML(
+    "beforeend",
+    options
   );
 
-  savedProducts.forEach(product => {
-    const card = document.createElement("div");
-    card.className = "product-card";
+  $("item-category").innerHTML =
+    '<option value="">Choose category</option>' + options;
 
-    const name = document.createElement("h3");
-    name.textContent = product.name;
-
-    const price = document.createElement("p");
-    price.className = "price";
-    price.textContent = `KSh ${Number(product.price).toLocaleString("en-KE")}`;
-
-    const remove = document.createElement("button");
-    remove.textContent = "Remove";
-    remove.addEventListener("click", () => toggleWishlist(product.id));
-
-    card.append(name, price, remove);
-    wishlistGrid.appendChild(card);
-  });
+  $("category-nav").insertAdjacentHTML(
+    "beforeend",
+    categories.map(category => `
+      <a href="#products"
+        data-category="${esc(category)}">
+        ${esc(category)}
+      </a>
+    `).join("")
+  );
 }
 
-document.getElementById("searchForm").addEventListener("submit", event => {
-  event.preventDefault();
-  filterProducts();
-});
+$("category-nav").addEventListener("click", event => {
+  const link = event.target.closest("[data-category]");
 
-searchInput.addEventListener("input", filterProducts);
+  if (!link) return;
 
-document.getElementById("filterButton").addEventListener("click", filterProducts);
-
-document.getElementById("resetButton").addEventListener("click", () => {
-  searchInput.value = "";
-  categoryFilter.value = "All";
-  minPrice.value = "";
-  maxPrice.value = "";
-  sortFilter.value = "featured";
-  renderProducts(products);
-});
-
-categoryFilter.addEventListener("change", filterProducts);
-sortFilter.addEventListener("change", filterProducts);
-
-document.querySelectorAll(".navigation a").forEach(link => {
-  link.addEventListener("click", event => {
-    event.preventDefault();
-    categoryFilter.value = link.dataset.category;
-    filterProducts();
-  });
-});
-
-document.getElementById("wishlistButton").addEventListener("click", () => {
-  document.getElementById("wishlistSection").scrollIntoView({
-    behavior: "smooth"
-  });
-  renderWishlist();
-});
-
-document.getElementById("sellForm").addEventListener("submit", event => {
   event.preventDefault();
 
-  const newProduct = {
-    id: Date.now(),
-    name: document.getElementById("itemName").value.trim(),
-    category: document.getElementById("itemCategory").value,
-    price: Number(document.getElementById("itemPrice").value),
-    oldPrice: null,
+  $("category-filter").value = link.dataset.category;
+
+  document.querySelectorAll(".categories a").forEach(item => {
+    item.classList.toggle("active", item === link);
+  });
+
+  render();
+  $("products").scrollIntoView({ behavior: "smooth" });
+});
+
+$("search").addEventListener("input", render);
+$("category-filter").addEventListener("change", render);
+$("min-price").addEventListener("input", render);
+$("max-price").addEventListener("input", render);
+$("sort").addEventListener("change", render);
+
+$("search-form").addEventListener("submit", event => {
+  event.preventDefault();
+  render();
+});
+
+$("clear").addEventListener("click", () => {
+  $("search").value = "";
+  $("category-filter").value = "all";
+  $("min-price").value = "";
+  $("max-price").value = "";
+  $("sort").value = "popular";
+
+  render();
+});
+
+$("sell-form").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const product = {
+    id: "student-" + Date.now(),
+    name: $("item-name").value.trim(),
+    price: Number($("item-price").value),
+    oldPrice: 0,
+    category: $("item-category").value,
     icon: "🛍️",
-    seller: document.getElementById("sellerName").value.trim(),
-    phone: document.getElementById("sellerPhone").value.trim(),
-    description: document.getElementById("itemDescription").value.trim(),
+    seller: $("seller-name").value.trim(),
+    contact: $("seller-contact").value.trim(),
+    description: $("item-description").value.trim(),
     priceType: "student_listing"
   };
 
-  if (!newProduct.name || !newProduct.category ||
-      !newProduct.price || !newProduct.phone) {
-    alert("Please complete all required fields.");
+  if (
+    !product.name ||
+    !product.category ||
+    !product.seller ||
+    !product.contact ||
+    !Number.isFinite(product.price) ||
+    product.price <= 0
+  ) {
+    $("form-message").textContent =
+      "Please complete all fields with a valid price.";
+
     return;
   }
 
-  products.unshift(newProduct);
+  studentListings.unshift(product);
 
-  // Save student listings separately in this browser.
-  const listings = JSON.parse(
-    localStorage.getItem("jooustStudentListings") || "[]"
-  );
+  save();
 
-  listings.push(newProduct);
-  localStorage.setItem("jooustStudentListings", JSON.stringify(listings));
+  event.target.reset();
 
-  document.getElementById("sellForm").reset();
+  $("form-message").textContent =
+    "Your listing has been added on this browser.";
 
-  renderProducts(products);
-  alert("Your item has been posted in this browser!");
+  render();
 });
 
-loadProducts();
-      
+async function init() {
+  fillCategories();
+
+  studentListings = read(KEYS.listings, []);
+  wishlist = read(KEYS.wishlist, []);
+
+  try {
+    const response = await fetch("./data/products.json");
+
+    if (!response.ok) {
+      throw new Error(
+        "products.json returned HTTP " + response.status
+      );
+    }
+
+    products = await response.json();
+
+    if (!Array.isArray(products)) {
+      throw new Error("Product data must be a JSON array.");
+    }
+
+  } catch (error) {
+    console.error("PRODUCT LOADING ERROR:", error);
+
+    grid.innerHTML = `
+      <p style="color:red;padding:20px">
+        Products could not load.
+        Check that data/products.json exists in your repository.
+        Error: ${esc(error.message)}
+      </p>
+    `;
+  }
+
+  render();
+}
+
+init();
+    
