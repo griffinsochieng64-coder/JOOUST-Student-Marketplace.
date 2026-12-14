@@ -1,0 +1,54 @@
+
+[
+  {
+    "id": 1,
+    "name": "AILYONS 2L Stainless Steel Electric Kettle",
+    "category": "Electronics",
+    "price": 470,
+    "oldPrice": 570,
+    "icon": "🫖",
+    "priceType": "jumia_reference",
+    "source": "Jumia Kenya",
+    "sourceUrl": "https://www.jumia.co.ke/"
+  },
+  {
+    "id": 2,
+    "name": "Samsung Galaxy A07 4G",
+    "category": "Electronics",
+    "price": 14654,
+    "oldPrice": 20000,
+    "icon": "📱",
+    "priceType": "jumia_reference",
+    "source": "Jumia Kenya",
+    "sourceUrl": "https://www.jumia.co.ke/"
+  },
+  {
+    "id": 3,
+    "name": "Men's Running Sneakers",
+    "category": "Fashion",
+    "price": 999,
+    "oldPrice": 1800,
+    "icon": "👟",
+    "priceType": "jumia_reference",
+    "source": "Jumia Kenya",
+    "sourceUrl": "https://www.jumia.co.ke/"
+  },
+  {
+    "id": 4,
+    "name": "Elementary Number Theory",
+    "category": "Books",
+    "price": 800,
+    "oldPrice": null,
+    "icon": "📚",
+    "priceType": "indicative_estimate"
+  },
+  {
+    "id": 5,
+    "name": "Wireless Bluetooth Earbuds",
+    "category": "Accessories",
+    "price": 1200,
+    "oldPrice": null,
+    "icon": "🎧",
+    "priceType": "indicative_estimate"
+  }
+]
